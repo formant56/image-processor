@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Image Processor</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Image Processor</h1>
+      <p class="subtitle">Resize, crop, rotate, convert, and optimize images</p>
+    </header>
+
+    <main>
+      <!-- File Upload Section -->
+      <section class="upload-section">
+        <div class="upload-zone" id="uploadZone">
+          <div class="upload-content">
+            <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17,8 12,3 7,8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <p>Drag & drop an image here</p>
+            <p class="upload-hint">or click to select</p>
+          </div>
+          <input type="file" id="fileInput" accept="image/*" hidden>
+        </div>
+        <div class="file-info" id="fileInfo" style="display: none;">
+          <span id="fileName"></span>
+          <span id="fileSize"></span>
+          <span id="fileDimensions"></span>
+        </div>
+      </section>
+
+      <!-- Operations Section -->
+      <section class="operations-section">
+        <h2>Operations</h2>
+        <p class="section-hint">Select operations to apply (only selected operations will change the image)</p>
+
+        <!-- Resize -->
+        <div class="operation">
+          <label class="operation-header">
+            <input type="checkbox" id="enableResize">
+            <span class="operation-title">Resize</span>
+          </label>
+          <div class="operation-options" id="resizeOptions">
+            <div class="input-row">
+              <div class="input-group">
+                <label for="resizeWidth">Width (px)</label>
+                <input type="number" id="resizeWidth" placeholder="e.g. 800">
+              </div>
+              <div class="input-group">
+                <label for="resizeHeight">Height (px)</label>
+                <input type="number" id="resizeHeight" placeholder="e.g. 600">
+              </div>
+              <div class="input-group">
+                <label for="resizeFit">Fit</label>
+                <select id="resizeFit">
+                  <option value="cover">Cover (crop to fill)</option>
+                  <option value="contain">Contain (fit inside)</option>
+                  <option value="fill">Fill (stretch)</option>
+                  <option value="inside">Inside</option>
+                  <option value="outside">Outside</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Crop -->
+        <div class="operation">
+          <label class="operation-header">
+            <input type="checkbox" id="enableCrop">
+            <span class="operation-title">Crop</span>
+          </label>
+          <div class="operation-options" id="cropOptions">
+            <div class="input-row">
+              <div class="input-group">
+                <label for="cropX">X</label>
+                <input type="number" id="cropX" placeholder="0" value="0">
+              </div>
+              <div class="input-group">
+                <label for="cropY">Y</label>
+                <input type="number" id="cropY" placeholder="0" value="0">
+              </div>
+              <div class="input-group">
+                <label for="cropWidth">Width</label>
+                <input type="number" id="cropWidth" placeholder="Width">
+              </div>
+              <div class="input-group">
+                <label for="cropHeight">Height</label>
+                <input type="number" id="cropHeight" placeholder="Height">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rotate -->
+        <div class="operation">
+          <label class="operation-header">
+            <input type="checkbox" id="enableRotate">
+            <span class="operation-title">Rotate</span>
+          </label>
+          <div class="operation-options" id="rotateOptions">
+            <div class="input-row">
+              <div class="input-group">
+                <label for="rotateAngle">Angle</label>
+                <select id="rotateAngle">
+                  <option value="90">90° clockwise</option>
+                  <option value="180">180°</option>
+                  <option value="270">270° clockwise</option>
+                  <option value="custom">Custom...</option>
+                </select>
+              </div>
+              <div class="input-group" id="customAngleGroup" style="display: none;">
+                <label for="customAngle">Custom angle</label>
+                <input type="number" id="customAngle" placeholder="Degrees">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Flip -->
+        <div class="operation">
+          <label class="operation-header">
+            <input type="checkbox" id="enableFlip">
+            <span class="operation-title">Flip</span>
+          </label>
+          <div class="operation-options" id="flipOptions">
+            <div class="input-row">
+              <div class="input-group">
+                <label>Direction</label>
+                <div class="radio-group">
+                  <label>
+                    <input type="radio" name="flipDirection" value="horizontal" checked>
+                    Horizontal
+                  </label>
+                  <label>
+                    <input type="radio" name="flipDirection" value="vertical">
+                    Vertical
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Extract -->
+        <div class="operation">
+          <label class="operation-header">
+            <input type="checkbox" id="enableExtract">
+            <span class="operation-title">Extract Region</span>
+          </label>
+          <div class="operation-options" id="extractOptions">
+            <div class="input-row">
+              <div class="input-group">
+                <label for="extractLeft">Left</label>
+                <input type="number" id="extractLeft" placeholder="0" value="0">
+              </div>
+              <div class="input-group">
+                <label for="extractTop">Top</label>
+                <input type="number" id="extractTop" placeholder="0" value="0">
+              </div>
+              <div class="input-group">
+                <label for="extractWidth">Width</label>
+                <input type="number" id="extractWidth" placeholder="Width">
+              </div>
+              <div class="input-group">
+                <label for="extractHeight">Height</label>
+                <input type="number" id="extractHeight" placeholder="Height">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Convert -->
+        <div class="operation">
+          <label class="operation-header">
+            <input type="checkbox" id="enableConvert">
+            <span class="operation-title">Convert Format</span>
+          </label>
+          <div class="operation-options" id="convertOptions">
+            <div class="input-row">
+              <div class="input-group">
+                <label for="convertFormat">Format</label>
+                <select id="convertFormat">
+                  <option value="webp">WebP (recommended)</option>
+                  <option value="avif">AVIF (smallest)</option>
+                  <option value="jpeg">JPEG</option>
+                  <option value="png">PNG</option>
+                </select>
+              </div>
+              <div class="input-group quality-group">
+                <label for="convertQuality">Quality: <span id="qualityValue">80</span></label>
+                <input type="range" id="convertQuality" min="1" max="100" value="80">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Strip Metadata -->
+        <div class="operation">
+          <label class="operation-header">
+            <input type="checkbox" id="enableStripMetadata">
+            <span class="operation-title">Strip Metadata</span>
+            <span class="operation-hint">(removes EXIF data for privacy & smaller files)</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- Process Button -->
+      <section class="action-section">
+        <button class="process-btn" id="processBtn" disabled>
+          Process Image
+        </button>
+      </section>
+
+      <!-- Results Section -->
+      <section class="results-section" id="resultsSection" style="display: none;">
+        <h2>Result</h2>
+        <div class="result-card">
+          <div class="result-row">
+            <span class="result-label">Original:</span>
+            <span id="resultOriginal"></span>
+          </div>
+          <div class="result-row">
+            <span class="result-label">Processed:</span>
+            <span id="resultProcessed"></span>
+          </div>
+          <div class="result-row">
+            <span class="result-label">Savings:</span>
+            <span id="resultSavings" class="savings"></span>
+          </div>
+          <a class="download-btn" id="downloadBtn" href="#" download>
+            Download
+          </a>
+        </div>
+      </section>
+
+      <!-- Error Section -->
+      <section class="error-section" id="errorSection" style="display: none;">
+        <div class="error-message" id="errorMessage"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
