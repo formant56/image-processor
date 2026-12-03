@@ -12,6 +12,24 @@
 // DOM Elements
 // ========================================
 
+// Reference table toggle
+const toggleReference = document.getElementById('toggleReference');
+const referenceTable = document.getElementById('referenceTable');
+
+toggleReference.addEventListener('click', () => {
+  referenceTable.classList.toggle('hidden');
+  toggleReference.textContent = referenceTable.classList.contains('hidden') ? 'Show' : 'Hide';
+});
+
+// Guide toggle
+const toggleGuide = document.getElementById('toggleGuide');
+const guideContent = document.getElementById('guideContent');
+
+toggleGuide.addEventListener('click', () => {
+  guideContent.classList.toggle('hidden');
+  toggleGuide.textContent = guideContent.classList.contains('hidden') ? 'Show' : 'Hide';
+});
+
 const uploadZone = document.getElementById('uploadZone');
 const fileInput = document.getElementById('fileInput');
 const fileInfo = document.getElementById('fileInfo');
@@ -41,10 +59,6 @@ const operations = {
     checkbox: document.getElementById('enableFlip'),
     options: document.getElementById('flipOptions'),
   },
-  extract: {
-    checkbox: document.getElementById('enableExtract'),
-    options: document.getElementById('extractOptions'),
-  },
   convert: {
     checkbox: document.getElementById('enableConvert'),
     options: document.getElementById('convertOptions'),
@@ -57,6 +71,10 @@ const operations = {
 
 // Current selected file
 let selectedFile = null;
+
+// Original image dimensions (for aspect ratio calculations)
+let originalWidth = 0;
+let originalHeight = 0;
 
 // ========================================
 // File Upload Handling
@@ -124,6 +142,8 @@ async function handleFile(file) {
   // Get image dimensions
   const img = new Image();
   img.onload = () => {
+    originalWidth = img.width;
+    originalHeight = img.height;
     fileDimensions.textContent = `${img.width} x ${img.height}`;
     URL.revokeObjectURL(img.src);
   };
@@ -149,6 +169,57 @@ Object.values(operations).forEach((op) => {
     op.checkbox.addEventListener('change', () => {
       op.options.classList.toggle('visible', op.checkbox.checked);
     });
+  }
+});
+
+/**
+ * Auto-complete resize dimensions based on original aspect ratio
+ */
+const resizeWidth = document.getElementById('resizeWidth');
+const resizeHeight = document.getElementById('resizeHeight');
+let resizeDriver = null; // whichever field the user typed in first drives autocomplete
+
+resizeWidth.addEventListener('input', () => {
+  if (!resizeWidth.value && !resizeHeight.value) { resizeDriver = null; return; }
+  if (!resizeDriver && resizeWidth.value) resizeDriver = 'width';
+  if (resizeDriver === 'width' && originalWidth && originalHeight && resizeWidth.value) {
+    const ratio = originalHeight / originalWidth;
+    resizeHeight.value = Math.round(parseInt(resizeWidth.value) * ratio);
+  }
+});
+
+resizeHeight.addEventListener('input', () => {
+  if (!resizeWidth.value && !resizeHeight.value) { resizeDriver = null; return; }
+  if (!resizeDriver && resizeHeight.value) resizeDriver = 'height';
+  if (resizeDriver === 'height' && originalWidth && originalHeight && resizeHeight.value) {
+    const ratio = originalWidth / originalHeight;
+    resizeWidth.value = Math.round(parseInt(resizeHeight.value) * ratio);
+  }
+});
+
+/**
+ * Auto-complete crop dimensions based on original aspect ratio
+ * Tracks which field the user is actively editing so the other updates continuously
+ */
+const cropWidth = document.getElementById('cropWidth');
+const cropHeight = document.getElementById('cropHeight');
+let cropDriver = null;
+
+cropWidth.addEventListener('input', () => {
+  if (!cropWidth.value && !cropHeight.value) { cropDriver = null; return; }
+  if (!cropDriver && cropWidth.value) cropDriver = 'width';
+  if (cropDriver === 'width' && originalWidth && originalHeight && cropWidth.value) {
+    const ratio = originalHeight / originalWidth;
+    cropHeight.value = Math.round(parseInt(cropWidth.value) * ratio);
+  }
+});
+
+cropHeight.addEventListener('input', () => {
+  if (!cropWidth.value && !cropHeight.value) { cropDriver = null; return; }
+  if (!cropDriver && cropHeight.value) cropDriver = 'height';
+  if (cropDriver === 'height' && originalWidth && originalHeight && cropHeight.value) {
+    const ratio = originalWidth / originalHeight;
+    cropWidth.value = Math.round(parseInt(cropHeight.value) * ratio);
   }
 });
 
@@ -274,17 +345,6 @@ function buildOperationsObject() {
     ops.flip = { direction };
   }
 
-  // Extract
-  if (operations.extract.checkbox.checked) {
-    const left = parseInt(document.getElementById('extractLeft').value) || 0;
-    const top = parseInt(document.getElementById('extractTop').value) || 0;
-    const width = parseInt(document.getElementById('extractWidth').value);
-    const height = parseInt(document.getElementById('extractHeight').value);
-
-    if (width && height) {
-      ops.extract = { left, top, width, height };
-    }
-  }
 
   // Convert
   if (operations.convert.checkbox.checked) {

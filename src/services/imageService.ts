@@ -29,7 +29,6 @@ import {
   CropOptions,
   RotateOptions,
   FlipOptions,
-  ExtractOptions,
   ConvertOptions,
   ImageInfo,
   ProcessingResult,
@@ -121,12 +120,7 @@ export async function processImage(
     pipeline = applyFlip(pipeline, operations.flip);
   }
 
-  // 5. EXTRACT - Extract a region (alternative to crop)
-  if (operations.extract) {
-    pipeline = applyExtract(pipeline, operations.extract);
-  }
-
-  // 6. STRIP METADATA - Remove EXIF data
+  // 5. STRIP METADATA - Remove EXIF data
   // This removes camera info, GPS coordinates, etc.
   // Good for privacy and reduces file size slightly
   if (operations.stripMetadata) {
@@ -139,6 +133,13 @@ export async function processImage(
   if (operations.convert) {
     pipeline = applyFormat(pipeline, operations.convert);
     outputFormat = operations.convert.format;
+  } else {
+    // No format conversion requested - preserve original format at max quality
+    // to avoid silent quality loss from Sharp's default re-encoding (quality 80)
+    pipeline = applyFormat(pipeline, {
+      format: originalInfo.format as ConvertOptions['format'],
+      quality: 100,
+    });
   }
 
   // ========================================
@@ -233,18 +234,6 @@ function applyFlip(pipeline: Sharp, options: FlipOptions): Sharp {
   }
 }
 
-/**
- * Apply extract operation
- * Extracts a rectangular region from the image
- */
-function applyExtract(pipeline: Sharp, options: ExtractOptions): Sharp {
-  return pipeline.extract({
-    left: options.left,
-    top: options.top,
-    width: options.width,
-    height: options.height,
-  });
-}
 
 /**
  * Apply format conversion
@@ -265,7 +254,7 @@ function applyFormat(pipeline: Sharp, options: ConvertOptions): Sharp {
       return pipeline.jpeg({
         quality,
         progressive: true, // Progressive loading for large images
-        mozjpeg: true, // Use mozjpeg for better compression
+        mozjpeg: quality < 100, // Only use mozjpeg below max quality to avoid unwanted size reduction
       });
 
     case 'png':

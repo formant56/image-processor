@@ -52,17 +52,6 @@ export interface FlipOptions {
   direction: 'horizontal' | 'vertical';
 }
 
-/**
- * Extract operation options
- * Similar to crop - extracts a rectangular region
- * Uses Sharp's extract() method
- */
-export interface ExtractOptions {
-  left: number;   // X position from left
-  top: number;    // Y position from top
-  width: number;  // Width to extract
-  height: number; // Height to extract
-}
 
 /**
  * Convert operation options
@@ -79,14 +68,13 @@ export interface ConvertOptions {
 /**
  * All available operations
  * Each property is optional - only include operations you want to apply
- * Operations are applied in order: resize -> crop -> rotate -> flip -> extract -> convert
+ * Operations are applied in order: resize -> crop -> rotate -> flip -> convert
  */
 export interface ProcessingOperations {
   resize?: ResizeOptions;
   crop?: CropOptions;
   rotate?: RotateOptions;
   flip?: FlipOptions;
-  extract?: ExtractOptions;
   convert?: ConvertOptions;
   stripMetadata?: boolean;
 }
