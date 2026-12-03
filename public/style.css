@@ -58,6 +58,8 @@ header h1 {
 }
 
 .upload-zone {
+  display: block;
+  width: 100%;
   border: 2px dashed var(--border);
   border-radius: 12px;
   padding: 3rem;
@@ -65,6 +67,7 @@ header h1 {
   cursor: pointer;
   transition: all 0.2s;
   background: var(--bg-secondary);
+  font: inherit;
 }
 
 .upload-zone:hover,
@@ -80,14 +83,21 @@ header h1 {
   margin-bottom: 1rem;
 }
 
-.upload-zone p {
+.upload-zone:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.upload-label {
+  display: block;
   color: var(--text-primary);
   font-size: 1.1rem;
 }
 
 .upload-hint {
-  color: var(--text-secondary) !important;
-  font-size: 0.9rem !important;
+  display: block;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
   margin-top: 0.5rem;
 }
 

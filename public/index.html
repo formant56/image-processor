@@ -16,22 +16,22 @@
     <main>
       <!-- File Upload Section -->
       <section class="upload-section">
-        <div class="upload-zone" id="uploadZone">
-          <div class="upload-content">
-            <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <button type="button" class="upload-zone" id="uploadZone">
+          <span class="upload-content">
+            <svg aria-hidden="true" class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
               <polyline points="17,8 12,3 7,8"></polyline>
               <line x1="12" y1="3" x2="12" y2="15"></line>
             </svg>
-            <p>Drag & drop an image here</p>
-            <p class="upload-hint">or click to select</p>
-          </div>
-          <input type="file" id="fileInput" accept="image/*" hidden>
-        </div>
+            <span class="upload-label">Select an image</span>
+            <span class="upload-hint">or drag and drop it here</span>
+          </span>
+        </button>
+        <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/avif,image/gif,image/tiff" hidden>
         <div class="file-info" id="fileInfo" style="display: none;">
           <span id="fileName"></span>
           <span id="fileSize"></span>
-          <span id="fileDimensions"></span>
+          <span id="fileDimensions" aria-live="polite"></span>
         </div>
       </section>
 
@@ -299,7 +299,7 @@
 
       <!-- Error Section -->
       <section class="error-section" id="errorSection" style="display: none;">
-        <div class="error-message" id="errorMessage"></div>
+        <div class="error-message" id="errorMessage" role="alert"></div>
       </section>
     </main>
   </div>
