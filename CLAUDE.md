@@ -19,9 +19,10 @@ Image Processor is a web-based image processing API with a frontend UI. Users up
 npm run dev      # Start dev server with nodemon (hot reload)
 npm run build    # Compile TypeScript to dist/
 npm start        # Run production build
+npm test         # Build and run the regression tests
 ```
 
-Server runs on `http://localhost:3001`
+Server runs on `http://127.0.0.1:3001` by default. See the README for shared use and authentication.
 
 ## Project Structure
 
@@ -39,7 +40,6 @@ public/                   # Static frontend (served at root)
 └── app.js
 
 output/                   # Processed images (gitignored)
-uploads/                  # Temp uploads (gitignored)
 ```
 
 ## API Endpoints
@@ -47,16 +47,14 @@ uploads/                  # Temp uploads (gitignored)
 - `POST /api/process` - Process image with operations
 - `POST /api/info` - Get image metadata
 - `GET /api/outputs` - List processed images
+- `GET /output/:filename` - Download a processed image
 - `DELETE /api/outputs/:filename` - Delete processed image
 - `GET /health` - Health check
 
 ## Key Patterns
 
 ### Sharp Pipeline
-All image operations are chained on a single Sharp instance for performance (one decode/encode cycle):
-```typescript
-sharp(input).resize().rotate().webp().toBuffer()
-```
+Compatible operations share a Sharp pipeline. Lossless intermediate stages preserve the documented order when Sharp would reorder operations.
 
 ### Operations Object
 Processing operations are passed as JSON with only the desired operations included:
@@ -71,11 +69,11 @@ Processing operations are passed as JSON with only the desired operations includ
 
 - TypeScript strict mode enabled
 - Extensive code comments (learning-focused codebase)
-- Express async handlers with try/catch and next(error)
+- Express 5 async handlers forward rejected promises to the shared error handler
 - Multer memory storage (no temp files)
 
 ## Limits
 
 - Max file size: 50MB
 - Accepted formats: JPEG, PNG, WebP, AVIF, GIF, TIFF
-- Output formats: JPEG, PNG, WebP, AVIF
+- Conversion formats: JPEG, PNG, WebP, AVIF. GIF and TIFF can retain their input format.
