@@ -1,0 +1,57 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { test } = require('node:test');
+const vm = require('node:vm');
+
+test('only the current selection supplies dimensions and suggested values', () => {
+  const elements = new Map();
+  const images = [];
+  const revoked = [];
+  function element(id) {
+    if (!elements.has(id)) {
+      elements.set(id, {
+        value: '',
+        style: {},
+        listeners: {},
+        classList: { remove() {} },
+        addEventListener(event, listener) { this.listeners[event] = listener; },
+      });
+    }
+    return elements.get(id);
+  }
+  const context = vm.createContext({
+    document: { getElementById: element },
+    Image: class { constructor() { images.push(this); } },
+    URL: { createObjectURL: file => file.name, revokeObjectURL: url => revoked.push(url) },
+  });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../public/app.js'), 'utf8'), context);
+  const select = vm.runInContext('handleFile', context);
+  const selectImage = name => select({ name, type: 'image/png', size: 100 });
+  function loaded(index, naturalWidth, naturalHeight) {
+    Object.assign(images[index], { naturalWidth, naturalHeight });
+    images[index].onload();
+  }
+  const width = element('resizeWidth');
+  const height = element('resizeHeight');
+
+  selectImage('first.png');
+  selectImage('second.png');
+  loaded(1, 400, 800);
+  loaded(0, 800, 400);
+  width.value = '200';
+  width.listeners.input();
+  assert.equal(element('fileName').textContent, 'second.png');
+  assert.equal(element('fileDimensions').textContent, '400 x 800');
+  assert.equal(height.value, 400);
+
+  selectImage('third.png');
+  assert.equal(element('fileDimensions').textContent, '');
+  assert.equal(height.value, '');
+  loaded(2, 800, 400);
+  assert.equal(height.value, 100);
+  selectImage('unsupported.png');
+  images[3].onerror();
+  assert.equal(element('fileDimensions').textContent, 'Dimensions unavailable');
+  assert.deepEqual(revoked, ['second.png', 'first.png', 'third.png', 'unsupported.png']);
+});

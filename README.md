@@ -8,9 +8,9 @@ A high-performance image processing API and web interface built with Express, Ty
 - **Crop** - Cut out a rectangular region by coordinates
 - **Rotate** - Rotate by 90°, 180°, 270°, or custom angles
 - **Flip** - Mirror horizontally or vertically
-- **Extract** - Extract a specific region from the image
+- **Extract** - Extract a region after rotation and mirroring via the API
 - **Convert** - Change format to WebP, AVIF, JPEG, or PNG with quality control
-- **Strip Metadata** - Remove EXIF data for privacy and smaller file sizes
+- **Strip Metadata** - Remove output metadata after applying the image's EXIF orientation
 
 ## Tech Stack
 
@@ -23,14 +23,14 @@ A high-performance image processing API and web interface built with Express, Ty
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 18.17+ on 18.x, 20.3+ on 20.x, or 21+
 - npm
 
 ### Installation
 
 ```bash
 # Clone the repository
-git clone <repo-url>
+git clone https://github.com/Formant56/image-processor.git
 cd image-processor
 
 # Install dependencies
@@ -40,7 +40,7 @@ npm install
 npm run dev
 ```
 
-The server will start at `http://localhost:3001`
+The server starts at `http://127.0.0.1:3001` for local, single-user access.
 
 ### Scripts
 
@@ -49,6 +49,7 @@ The server will start at `http://localhost:3001`
 | `npm run dev` | Start development server with hot reload |
 | `npm run build` | Compile TypeScript to JavaScript |
 | `npm start` | Run production build |
+| `npm test` | Build and run the API and frontend regression tests |
 
 ## API Reference
 
@@ -62,6 +63,10 @@ Content-Type: multipart/form-data
 **Parameters:**
 - `image` (file) - The image file to process
 - `operations` (JSON string) - Processing operations to apply
+
+The server applies EXIF orientation before resize, crop, rotate, flip, and extract, in that order. Crop coordinates refer to the resized image. The existing `extract` operation accepts `left`, `top`, `width`, and `height` in the image after rotation and mirroring. The server returns HTTP 400 with a message for invalid operations or rectangles that exceed their image bounds.
+
+`stripMetadata: true` discards metadata. When omitted or set to `false`, the result retains metadata supported by the output format. When conversion is omitted, the server keeps the input's format.
 
 **Example operations:**
 ```json
@@ -85,13 +90,13 @@ Content-Type: multipart/form-data
     "format": "jpeg"
   },
   "result": {
-    "name": "photo-1706000000000.webp",
+    "name": "d85ee70b-c1b0-4991-ae64-acd7ae5e9f46.webp",
     "size": 150000,
-    "width": 800,
-    "height": 600,
+    "width": 600,
+    "height": 800,
     "format": "webp"
   },
-  "outputPath": "/output/photo-1706000000000.webp"
+  "outputPath": "/output/d85ee70b-c1b0-4991-ae64-acd7ae5e9f46.webp"
 }
 ```
 
@@ -110,7 +115,15 @@ Returns metadata about an uploaded image without processing it.
 GET /api/outputs
 ```
 
-Returns a list of all processed images in the output folder.
+Returns the current user's processed images with their download paths. In local single-user mode it includes existing image files in the root of `output/`.
+
+### Download Processed Image
+
+```
+GET /output/:filename
+```
+
+Use the `outputPath` returned by processing or the `path` returned by listing. New filenames use unique IDs and the encoder's file extension. Clients should treat these names as opaque.
 
 ### Delete Processed Image
 
@@ -118,7 +131,7 @@ Returns a list of all processed images in the output folder.
 DELETE /api/outputs/:filename
 ```
 
-Deletes a processed image from the output folder.
+Deletes a processed image owned by the current user. URL-encode the filename when building the request.
 
 ### Health Check
 
@@ -146,7 +159,7 @@ image-processor/
 │   ├── index.html            # Web UI
 │   ├── style.css             # Dark mode styles
 │   └── app.js                # Frontend JavaScript
-├── uploads/                  # Temporary upload storage
+├── test/                     # Regression tests with generated images
 ├── output/                   # Processed images
 ├── package.json
 └── tsconfig.json
@@ -154,34 +167,28 @@ image-processor/
 
 ## How It Works
 
-The image processing uses Sharp's **pipeline pattern** for optimal performance:
-
-```typescript
-sharp(input)
-  .resize(800)      // chained
-  .rotate(90)       // chained
-  .webp()           // chained
-  .toBuffer()       // single output
-```
-
-This approach ensures there's only ONE decode and ONE encode cycle, regardless of how many operations are applied.
+Sharp chains compatible operations in a single pipeline. When a combination needs a different order from Sharp's native processing, the service passes a lossless intermediate image to the next stage.
 
 ## Supported Formats
 
 **Input:** JPEG, PNG, WebP, AVIF, GIF, TIFF
 
-**Output:** JPEG, PNG, WebP, AVIF
+**Conversion:** JPEG, PNG, WebP, AVIF. GIF and TIFF can also be saved in their input format.
 
 ## Configuration
 
 | Environment Variable | Default | Description |
 |---------------------|---------|-------------|
 | `PORT` | 3001 | Server port |
+| `HOST` | `127.0.0.1` | Bind address. A non-loopback address requires `IMAGE_USERS`. |
+| `IMAGE_USERS` | Unset | JSON object mapping usernames to passwords. Enables HTTP Basic authentication and separate output storage for each username. |
+
+For shared use, configure `IMAGE_USERS` with a separate strong password for each user. Serve the app behind an HTTPS reverse proxy that preserves the public Host header and forwards the Authorization header. Keep the upstream listener private. With authentication enabled, the UI and image APIs require sign-in, and existing single-user files stay in the local output directory. Health checks remain available without signing in.
 
 ## Limits
 
-- Max file size: 50MB
-- Max files per request: 10
+- One image per request, up to 50 MB
+- Operations field up to 16 KB
 
 ## License
 

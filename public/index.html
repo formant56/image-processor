@@ -16,22 +16,103 @@
     <main>
       <!-- File Upload Section -->
       <section class="upload-section">
-        <div class="upload-zone" id="uploadZone">
-          <div class="upload-content">
-            <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <button type="button" class="upload-zone" id="uploadZone">
+          <span class="upload-content">
+            <svg aria-hidden="true" class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
               <polyline points="17,8 12,3 7,8"></polyline>
               <line x1="12" y1="3" x2="12" y2="15"></line>
             </svg>
-            <p>Drag & drop an image here</p>
-            <p class="upload-hint">or click to select</p>
-          </div>
-          <input type="file" id="fileInput" accept="image/*" hidden>
-        </div>
+            <span class="upload-label">Select an image</span>
+            <span class="upload-hint">or drag and drop it here</span>
+          </span>
+        </button>
+        <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/avif,image/gif,image/tiff" hidden>
         <div class="file-info" id="fileInfo" style="display: none;">
           <span id="fileName"></span>
           <span id="fileSize"></span>
-          <span id="fileDimensions"></span>
+          <span id="fileDimensions" aria-live="polite"></span>
+        </div>
+      </section>
+
+      <!-- Size Reference Table -->
+      <section class="reference-section">
+        <div class="reference-header">
+          <h2>Size Reference Guide</h2>
+          <button class="toggle-btn" id="toggleReference">Hide</button>
+        </div>
+        <div id="referenceTable">
+          <table class="reference-table">
+            <thead>
+              <tr>
+                <th>Use case</th>
+                <th>Dimensions</th>
+                <th>JPEG 75%</th>
+                <th>WebP 80%</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Mobile (portrait)</td>
+                <td>768 x 1024</td>
+                <td>80–150 KB</td>
+                <td>50–100 KB</td>
+              </tr>
+              <tr>
+                <td>Tablet</td>
+                <td>1280 x 720</td>
+                <td>100–200 KB</td>
+                <td>70–150 KB</td>
+              </tr>
+              <tr>
+                <td>Desktop</td>
+                <td>1920 x 1080</td>
+                <td>250–400 KB</td>
+                <td>150–300 KB</td>
+              </tr>
+              <tr>
+                <td>Retina / hero</td>
+                <td>2560 x 1440</td>
+                <td>500–700 KB</td>
+                <td>300–500 KB</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Resize + Crop Guide -->
+      <section class="guide-section">
+        <div class="guide-header">
+          <h2>Resize + Crop Guide</h2>
+          <button class="toggle-btn" id="toggleGuide">Hide</button>
+        </div>
+        <div id="guideContent" class="guide-content">
+          <p class="guide-intro">To resize and trim edges in one go, resize <strong>larger</strong> than your target, then crop to the final dimensions.</p>
+          <div class="guide-steps">
+            <div class="guide-step">
+              <span class="step-number">1</span>
+              <div>
+                <strong>Decide your final size</strong>
+                <p>e.g. you want 2550 x 1440</p>
+              </div>
+            </div>
+            <div class="guide-step">
+              <span class="step-number">2</span>
+              <div>
+                <strong>Add pixels for the trim</strong>
+                <p>Want to cut 100px from the right? Resize width = 2550 + 100 = <strong>2650</strong>. Leave height blank &mdash; it scales proportionally.</p>
+              </div>
+            </div>
+            <div class="guide-step">
+              <span class="step-number">3</span>
+              <div>
+                <strong>Set the crop to your final size</strong>
+                <p>X: 0, Y: 0, Width: <strong>2550</strong>, Height: <strong>1440</strong>. This trims 100px from the right and any excess from the bottom.</p>
+              </div>
+            </div>
+          </div>
+          <p class="guide-note">Resize runs first, then crop. So crop values are relative to the resized image, not the original.</p>
         </div>
       </section>
 
@@ -79,18 +160,22 @@
           <div class="operation-options" id="cropOptions">
             <div class="input-row">
               <div class="input-group">
+                <small>How far from the left edge to start (in pixels)</small>
                 <label for="cropX">X</label>
                 <input type="number" id="cropX" placeholder="0" value="0">
               </div>
               <div class="input-group">
+                <small>How far from the top edge to start (in pixels)</small>
                 <label for="cropY">Y</label>
                 <input type="number" id="cropY" placeholder="0" value="0">
               </div>
               <div class="input-group">
+                <small>How wide the crop rectangle is (in pixels)</small>
                 <label for="cropWidth">Width</label>
                 <input type="number" id="cropWidth" placeholder="Width">
               </div>
               <div class="input-group">
+                <small>How tall the crop rectangle is (in pixels)</small>
                 <label for="cropHeight">Height</label>
                 <input type="number" id="cropHeight" placeholder="Height">
               </div>
@@ -143,34 +228,6 @@
                     Vertical
                   </label>
                 </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Extract -->
-        <div class="operation">
-          <label class="operation-header">
-            <input type="checkbox" id="enableExtract">
-            <span class="operation-title">Extract Region</span>
-          </label>
-          <div class="operation-options" id="extractOptions">
-            <div class="input-row">
-              <div class="input-group">
-                <label for="extractLeft">Left</label>
-                <input type="number" id="extractLeft" placeholder="0" value="0">
-              </div>
-              <div class="input-group">
-                <label for="extractTop">Top</label>
-                <input type="number" id="extractTop" placeholder="0" value="0">
-              </div>
-              <div class="input-group">
-                <label for="extractWidth">Width</label>
-                <input type="number" id="extractWidth" placeholder="Width">
-              </div>
-              <div class="input-group">
-                <label for="extractHeight">Height</label>
-                <input type="number" id="extractHeight" placeholder="Height">
               </div>
             </div>
           </div>
@@ -242,7 +299,7 @@
 
       <!-- Error Section -->
       <section class="error-section" id="errorSection" style="display: none;">
-        <div class="error-message" id="errorMessage"></div>
+        <div class="error-message" id="errorMessage" role="alert"></div>
       </section>
     </main>
   </div>

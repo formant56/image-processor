@@ -58,6 +58,8 @@ header h1 {
 }
 
 .upload-zone {
+  display: block;
+  width: 100%;
   border: 2px dashed var(--border);
   border-radius: 12px;
   padding: 3rem;
@@ -65,6 +67,7 @@ header h1 {
   cursor: pointer;
   transition: all 0.2s;
   background: var(--bg-secondary);
+  font: inherit;
 }
 
 .upload-zone:hover,
@@ -80,14 +83,21 @@ header h1 {
   margin-bottom: 1rem;
 }
 
-.upload-zone p {
+.upload-zone:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.upload-label {
+  display: block;
   color: var(--text-primary);
   font-size: 1.1rem;
 }
 
 .upload-hint {
-  color: var(--text-secondary) !important;
-  font-size: 0.9rem !important;
+  display: block;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
   margin-top: 0.5rem;
 }
 
@@ -106,6 +116,149 @@ header h1 {
   padding: 0.25rem 0.75rem;
   border-radius: 4px;
   font-size: 0.9rem;
+}
+
+/* Reference Table */
+.reference-section {
+  margin-bottom: 2rem;
+}
+
+.reference-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.reference-header h2 {
+  font-size: 1.25rem;
+}
+
+.toggle-btn {
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.toggle-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--text-secondary);
+}
+
+.reference-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+  overflow: hidden;
+  font-size: 0.875rem;
+}
+
+.reference-table th {
+  text-align: left;
+  padding: 0.75rem 1rem;
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.reference-table td {
+  padding: 0.6rem 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.reference-table tbody tr:hover {
+  background: var(--bg-tertiary);
+}
+
+#referenceTable.hidden {
+  display: none;
+}
+
+/* Guide Section */
+.guide-section {
+  margin-bottom: 2rem;
+}
+
+.guide-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.guide-header h2 {
+  font-size: 1.25rem;
+}
+
+.guide-content {
+  background: var(--bg-secondary);
+  border-radius: 8px;
+  padding: 1.25rem;
+}
+
+.guide-intro {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  margin-bottom: 1rem;
+  line-height: 1.5;
+}
+
+.guide-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.guide-step {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+}
+
+.step-number {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  background: var(--accent);
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.guide-step strong {
+  display: block;
+  font-size: 0.875rem;
+  margin-bottom: 2px;
+}
+
+.guide-step p {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.guide-note {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-style: italic;
+  border-top: 1px solid var(--border);
+  padding-top: 0.75rem;
+}
+
+#guideContent.hidden {
+  display: none;
 }
 
 /* Operations Section */

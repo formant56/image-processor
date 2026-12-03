@@ -12,6 +12,24 @@
 // DOM Elements
 // ========================================
 
+// Reference table toggle
+const toggleReference = document.getElementById('toggleReference');
+const referenceTable = document.getElementById('referenceTable');
+
+toggleReference.addEventListener('click', () => {
+  referenceTable.classList.toggle('hidden');
+  toggleReference.textContent = referenceTable.classList.contains('hidden') ? 'Show' : 'Hide';
+});
+
+// Guide toggle
+const toggleGuide = document.getElementById('toggleGuide');
+const guideContent = document.getElementById('guideContent');
+
+toggleGuide.addEventListener('click', () => {
+  guideContent.classList.toggle('hidden');
+  toggleGuide.textContent = guideContent.classList.contains('hidden') ? 'Show' : 'Hide';
+});
+
 const uploadZone = document.getElementById('uploadZone');
 const fileInput = document.getElementById('fileInput');
 const fileInfo = document.getElementById('fileInfo');
@@ -41,10 +59,6 @@ const operations = {
     checkbox: document.getElementById('enableFlip'),
     options: document.getElementById('flipOptions'),
   },
-  extract: {
-    checkbox: document.getElementById('enableExtract'),
-    options: document.getElementById('extractOptions'),
-  },
   convert: {
     checkbox: document.getElementById('enableConvert'),
     options: document.getElementById('convertOptions'),
@@ -57,6 +71,11 @@ const operations = {
 
 // Current selected file
 let selectedFile = null;
+let selectionVersion = 0;
+
+// Original image dimensions (for aspect ratio calculations)
+let originalWidth = 0;
+let originalHeight = 0;
 
 // ========================================
 // File Upload Handling
@@ -75,6 +94,7 @@ uploadZone.addEventListener('click', () => {
 fileInput.addEventListener('change', (e) => {
   if (e.target.files && e.target.files[0]) {
     handleFile(e.target.files[0]);
+    e.target.value = '';
   }
 });
 
@@ -108,8 +128,21 @@ uploadZone.addEventListener('drop', (e) => {
 /**
  * Process the selected file
  */
-async function handleFile(file) {
-  // Check if it's an image
+function handleFile(file) {
+  const version = ++selectionVersion;
+  selectedFile = null;
+  originalWidth = 0;
+  originalHeight = 0;
+  fileDimensions.textContent = '';
+  resizeSuggestions.clear();
+  cropSuggestions.clear();
+  resultsSection.style.display = 'none';
+  errorSection.style.display = 'none';
+  fileInfo.style.display = 'none';
+  processBtn.classList.remove('loading');
+  processBtn.textContent = 'Process Image';
+  processBtn.disabled = true;
+
   if (!file.type.startsWith('image/')) {
     showError('Please select an image file.');
     return;
@@ -117,24 +150,28 @@ async function handleFile(file) {
 
   selectedFile = file;
 
-  // Show file info
   fileName.textContent = file.name;
   fileSize.textContent = formatBytes(file.size);
 
-  // Get image dimensions
   const img = new Image();
+  const url = URL.createObjectURL(file);
   img.onload = () => {
-    fileDimensions.textContent = `${img.width} x ${img.height}`;
-    URL.revokeObjectURL(img.src);
+    URL.revokeObjectURL(url);
+    if (version !== selectionVersion) return;
+    originalWidth = img.naturalWidth;
+    originalHeight = img.naturalHeight;
+    fileDimensions.textContent = `${originalWidth} x ${originalHeight}`;
+    resizeSuggestions.update();
+    cropSuggestions.update();
   };
-  img.src = URL.createObjectURL(file);
+  img.onerror = () => {
+    URL.revokeObjectURL(url);
+    if (version === selectionVersion) fileDimensions.textContent = 'Dimensions unavailable';
+  };
+  img.src = url;
 
   fileInfo.style.display = 'flex';
   processBtn.disabled = false;
-
-  // Hide previous results/errors
-  resultsSection.style.display = 'none';
-  errorSection.style.display = 'none';
 }
 
 // ========================================
@@ -151,6 +188,42 @@ Object.values(operations).forEach((op) => {
     });
   }
 });
+
+function dimensionSuggestions(widthId, heightId) {
+  const width = document.getElementById(widthId);
+  const height = document.getElementById(heightId);
+  let driver = null;
+  let suggestion = null;
+
+  function update() {
+    const value = Number(driver?.value);
+    if (!originalWidth || !originalHeight || !Number.isSafeInteger(value) || value <= 0) return;
+    const other = driver === width ? height : width;
+    if (other.value && other !== suggestion) return;
+    const ratio = driver === width ? originalHeight / originalWidth : originalWidth / originalHeight;
+    other.value = Math.max(1, Math.round(value * ratio));
+    suggestion = other;
+  }
+
+  function clear() {
+    if (suggestion) suggestion.value = '';
+    suggestion = null;
+  }
+
+  for (const field of [width, height]) {
+    field.addEventListener('input', () => {
+      if (field === suggestion) suggestion = null;
+      if (!field.value && field === driver) clear();
+      if (!driver?.value) driver = field.value ? field : null;
+      if (field === driver) update();
+    });
+  }
+
+  return { update, clear };
+}
+
+const resizeSuggestions = dimensionSuggestions('resizeWidth', 'resizeHeight');
+const cropSuggestions = dimensionSuggestions('cropWidth', 'cropHeight');
 
 /**
  * Handle rotate angle selection
@@ -185,8 +258,14 @@ processBtn.addEventListener('click', async () => {
     return;
   }
 
-  // Build operations object
-  const ops = buildOperationsObject();
+  let ops;
+  try {
+    ops = buildOperationsObject();
+  } catch (error) {
+    showError(error.message);
+    return;
+  }
+  const version = selectionVersion;
 
   // Show loading state
   processBtn.disabled = true;
@@ -208,6 +287,7 @@ processBtn.addEventListener('click', async () => {
     });
 
     const result = await response.json();
+    if (version !== selectionVersion) return;
 
     if (result.success) {
       showResults(result);
@@ -215,15 +295,28 @@ processBtn.addEventListener('click', async () => {
       showError(result.error || 'Processing failed.');
     }
   } catch (error) {
+    if (version !== selectionVersion) return;
     showError('Network error. Please try again.');
     console.error('Error:', error);
   } finally {
-    // Reset button state
-    processBtn.disabled = false;
-    processBtn.classList.remove('loading');
-    processBtn.textContent = 'Process Image';
+    if (version === selectionVersion) {
+      processBtn.disabled = false;
+      processBtn.classList.remove('loading');
+      processBtn.textContent = 'Process Image';
+    }
   }
 });
+
+function pixels(id, label, minimum, fallback) {
+  const input = document.getElementById(id);
+  if (input.validity.badInput) throw new Error(`${label} must be a whole number.`);
+  if (!input.value) return fallback;
+  const value = Number(input.value);
+  if (!Number.isSafeInteger(value) || value < minimum) {
+    throw new Error(`${label} must be a whole number of at least ${minimum} pixels.`);
+  }
+  return value;
+}
 
 /**
  * Build the operations object from form inputs
@@ -234,27 +327,21 @@ function buildOperationsObject() {
 
   // Resize
   if (operations.resize.checkbox.checked) {
-    const width = parseInt(document.getElementById('resizeWidth').value);
-    const height = parseInt(document.getElementById('resizeHeight').value);
+    const width = pixels('resizeWidth', 'Resize width', 1);
+    const height = pixels('resizeHeight', 'Resize height', 1);
     const fit = document.getElementById('resizeFit').value;
-
-    if (width || height) {
-      ops.resize = { fit };
-      if (width) ops.resize.width = width;
-      if (height) ops.resize.height = height;
-    }
+    if (width === undefined && height === undefined) throw new Error('Enter a resize width or height.');
+    ops.resize = { width, height, fit };
   }
 
   // Crop
   if (operations.crop.checkbox.checked) {
-    const x = parseInt(document.getElementById('cropX').value) || 0;
-    const y = parseInt(document.getElementById('cropY').value) || 0;
-    const width = parseInt(document.getElementById('cropWidth').value);
-    const height = parseInt(document.getElementById('cropHeight').value);
-
-    if (width && height) {
-      ops.crop = { x, y, width, height };
-    }
+    const x = pixels('cropX', 'Crop X', 0, 0);
+    const y = pixels('cropY', 'Crop Y', 0, 0);
+    const width = pixels('cropWidth', 'Crop width', 1);
+    const height = pixels('cropHeight', 'Crop height', 1);
+    if (width === undefined || height === undefined) throw new Error('Enter a crop width and height.');
+    ops.crop = { x, y, width, height };
   }
 
   // Rotate
@@ -274,17 +361,6 @@ function buildOperationsObject() {
     ops.flip = { direction };
   }
 
-  // Extract
-  if (operations.extract.checkbox.checked) {
-    const left = parseInt(document.getElementById('extractLeft').value) || 0;
-    const top = parseInt(document.getElementById('extractTop').value) || 0;
-    const width = parseInt(document.getElementById('extractWidth').value);
-    const height = parseInt(document.getElementById('extractHeight').value);
-
-    if (width && height) {
-      ops.extract = { left, top, width, height };
-    }
-  }
 
   // Convert
   if (operations.convert.checkbox.checked) {

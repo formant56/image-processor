@@ -34,6 +34,13 @@ export interface CropOptions {
   height: number; // Height of crop region
 }
 
+export interface ExtractOptions {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
 /**
  * Rotate operation options
  * - angle: Rotation in degrees (clockwise)
@@ -52,17 +59,6 @@ export interface FlipOptions {
   direction: 'horizontal' | 'vertical';
 }
 
-/**
- * Extract operation options
- * Similar to crop - extracts a rectangular region
- * Uses Sharp's extract() method
- */
-export interface ExtractOptions {
-  left: number;   // X position from left
-  top: number;    // Y position from top
-  width: number;  // Width to extract
-  height: number; // Height to extract
-}
 
 /**
  * Convert operation options
@@ -71,15 +67,19 @@ export interface ExtractOptions {
  *   Higher = better quality, larger file
  *   Recommended: 75-85 for web
  */
+export const conversionFormats = ['jpeg', 'png', 'webp', 'avif'] as const;
+export type ConversionFormat = typeof conversionFormats[number];
+export type OutputFormat = ConversionFormat | 'gif' | 'tiff';
+
 export interface ConvertOptions {
-  format: 'jpeg' | 'png' | 'webp' | 'avif';
+  format: ConversionFormat;
   quality?: number; // 1-100, default varies by format
 }
 
 /**
  * All available operations
  * Each property is optional - only include operations you want to apply
- * Operations are applied in order: resize -> crop -> rotate -> flip -> extract -> convert
+ * Operations are applied in order: auto-orient -> resize -> crop -> rotate -> flip -> extract -> convert
  */
 export interface ProcessingOperations {
   resize?: ResizeOptions;
@@ -99,7 +99,7 @@ export interface ImageInfo {
   size: number;       // File size in bytes
   width: number;
   height: number;
-  format: string;
+  format: OutputFormat;
 }
 
 /**

@@ -1,209 +1,65 @@
-/**
- * Image Processing API Routes
- *
- * LEARNING NOTES:
- * Express Router allows you to group related routes together.
- * This keeps your code organized - all image-related routes in one file.
- *
- * Route structure:
- * - POST /api/process - Main endpoint to process images
- * - POST /api/info - Get image metadata
- * - GET /api/outputs - List processed images
- */
-
-import { Router, Request, Response, NextFunction } from 'express';
-import { uploadSingle } from '../middleware/upload';
-import { processImage, getImageInfo } from '../services/imageService';
-import { ProcessingOperations } from '../types';
-import fs from 'fs';
+import { RequestHandler, Router } from 'express';
+import fs from 'fs/promises';
 import path from 'path';
+import { HttpError } from '../httpError';
+import { uploadSingle } from '../middleware/upload';
+import { getImageInfo, processImage } from '../services/imageService';
+import { findOutput, isMissingFile, isOutputName, listOutputs } from '../services/outputStore';
+import { parseOperations } from './operations';
 
 const router = Router();
 
-/**
- * POST /api/process
- *
- * Main image processing endpoint.
- * Accepts:
- * - image: File upload (multipart/form-data)
- * - operations: JSON string with processing options
- *
- * Example operations:
- * {
- *   "resize": { "width": 800, "height": 600, "fit": "cover" },
- *   "convert": { "format": "webp", "quality": 80 },
- *   "stripMetadata": true
- * }
- */
-router.post(
-  '/process',
-  uploadSingle,
-  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    try {
-      // Check if file was uploaded
-      if (!req.file) {
-        res.status(400).json({
-          success: false,
-          error: 'No image file provided. Please upload an image.',
-        });
-        return;
-      }
+router.post('/process', uploadSingle, async (req, res) => {
+  if (!req.file) throw new HttpError(400, 'No image file provided. Please upload an image.');
+  const operations = parseOperations(req.body?.operations);
+  const result = await processImage(
+    req.file.buffer, req.file.originalname, operations, res.locals.outputDirectory
+  );
+  res.json(result);
+});
 
-      // Parse operations from request body
-      // Operations come as a JSON string in the 'operations' field
-      let operations: ProcessingOperations = {};
+router.post('/info', uploadSingle, async (req, res) => {
+  if (!req.file) throw new HttpError(400, 'No image file provided.');
+  const info = await getImageInfo(req.file.buffer, req.file.originalname);
+  res.json({ success: true, info });
+});
 
-      if (req.body.operations) {
-        try {
-          // Handle both string (from form) and object (from JSON body)
-          operations =
-            typeof req.body.operations === 'string'
-              ? JSON.parse(req.body.operations)
-              : req.body.operations;
-        } catch (parseError) {
-          res.status(400).json({
-            success: false,
-            error: 'Invalid operations JSON. Please check the format.',
-          });
-          return;
-        }
-      }
+router.get('/outputs', async (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  const files = await listOutputs(res.locals.outputDirectory);
+  res.json({ success: true, files });
+});
 
-      // Process the image
-      // req.file.buffer contains the uploaded file data
-      // req.file.originalname is the original filename
-      const result = await processImage(
-        req.file.buffer,
-        req.file.originalname,
-        operations
-      );
-
-      res.json(result);
-    } catch (error) {
-      next(error);
-    }
+function validateFilename(name: string | string[] | undefined): string {
+  if (typeof name !== 'string' || !isOutputName(name)) {
+    throw new HttpError(400, 'Invalid output filename.');
   }
-);
+  return name;
+}
 
-/**
- * POST /api/info
- *
- * Get metadata about an uploaded image without processing it.
- * Useful for previewing image dimensions before deciding on operations.
- */
-router.post(
-  '/info',
-  uploadSingle,
-  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    try {
-      if (!req.file) {
-        res.status(400).json({
-          success: false,
-          error: 'No image file provided.',
-        });
-        return;
-      }
+export const downloadOutput: RequestHandler = async (req, res, next) => {
+  const name = validateFilename(req.params.filename);
+  const directory: string = res.locals.outputDirectory;
+  if (!await findOutput(directory, name)) throw new HttpError(404, 'File not found.');
+  res.sendFile(name, {
+    root: directory,
+    headers: { 'Cache-Control': 'private, no-store', 'Cross-Origin-Resource-Policy': 'same-origin' },
+  }, error => {
+    if (error) next(isMissingFile(error) ? new HttpError(404, 'File not found.') : error);
+  });
+};
 
-      const info = await getImageInfo(req.file.buffer, req.file.originalname);
-
-      res.json({
-        success: true,
-        info,
-      });
-    } catch (error) {
-      next(error);
-    }
+router.delete('/outputs/:filename', async (req, res) => {
+  const name = validateFilename(req.params.filename);
+  const directory: string = res.locals.outputDirectory;
+  if (!await findOutput(directory, name)) throw new HttpError(404, 'File not found.');
+  try {
+    await fs.unlink(path.join(directory, name));
+  } catch (error) {
+    if (isMissingFile(error)) throw new HttpError(404, 'File not found.');
+    throw error;
   }
-);
-
-/**
- * GET /api/outputs
- *
- * List all processed images in the output folder.
- * Returns filename, size, and creation time for each file.
- */
-router.get(
-  '/outputs',
-  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    try {
-      const outputDir = path.join(process.cwd(), 'output');
-
-      // Check if output directory exists
-      if (!fs.existsSync(outputDir)) {
-        res.json({
-          success: true,
-          files: [],
-        });
-        return;
-      }
-
-      // Read directory contents
-      const files = fs.readdirSync(outputDir);
-
-      // Get file info for each
-      const fileInfos = files
-        .filter((file) => !file.startsWith('.')) // Ignore hidden files
-        .map((file) => {
-          const filePath = path.join(outputDir, file);
-          const stats = fs.statSync(filePath);
-          return {
-            name: file,
-            size: stats.size,
-            created: stats.birthtime,
-            path: `/output/${file}`,
-          };
-        })
-        .sort((a, b) => b.created.getTime() - a.created.getTime()); // Newest first
-
-      res.json({
-        success: true,
-        files: fileInfos,
-      });
-    } catch (error) {
-      next(error);
-    }
-  }
-);
-
-/**
- * DELETE /api/outputs/:filename
- *
- * Delete a processed image from the output folder.
- */
-router.delete(
-  '/outputs/:filename',
-  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    try {
-      const filename = req.params.filename as string;
-      const filePath = path.join(process.cwd(), 'output', filename);
-
-      // Security: Prevent path traversal
-      if (filename.includes('..') || filename.includes('/')) {
-        res.status(400).json({
-          success: false,
-          error: 'Invalid filename.',
-        });
-        return;
-      }
-
-      if (!fs.existsSync(filePath)) {
-        res.status(404).json({
-          success: false,
-          error: 'File not found.',
-        });
-        return;
-      }
-
-      fs.unlinkSync(filePath);
-
-      res.json({
-        success: true,
-        message: `Deleted ${filename}`,
-      });
-    } catch (error) {
-      next(error);
-    }
-  }
-);
+  res.json({ success: true, message: 'Deleted ' + name });
+});
 
 export default router;
