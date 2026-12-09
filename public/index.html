@@ -139,13 +139,14 @@
               </div>
               <div class="input-group">
                 <label for="resizeFit">Fit</label>
-                <select id="resizeFit">
+                <select id="resizeFit" aria-describedby="resizeFitHint">
                   <option value="cover">Cover (crop to fill)</option>
                   <option value="contain">Contain (fit inside)</option>
                   <option value="fill">Fill (stretch)</option>
                   <option value="inside">Inside</option>
                   <option value="outside">Outside</option>
                 </select>
+                <small class="resize-help" id="resizeFitHint" aria-live="polite"></small>
               </div>
             </div>
             <div class="input-group resize-aspect">
@@ -161,7 +162,7 @@
                 <option value="2:3">2:3 · Portrait</option>
                 <option value="9:16">9:16 · Vertical</option>
               </select>
-              <small id="resizeAspectHint">With a preset selected, enter the width to calculate the height.</small>
+              <small class="resize-help" id="resizeAspectHint">With a preset selected, enter the width to calculate the height.</small>
             </div>
           </div>
         </div>

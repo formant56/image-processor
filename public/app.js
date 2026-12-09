@@ -242,11 +242,28 @@ function dimensionSuggestions(widthId, heightId, active = () => true) {
 }
 
 const resizeAspect = document.getElementById('resizeAspect');
+const resizeFit = document.getElementById('resizeFit');
+const resizeFitHint = document.getElementById('resizeFitHint');
 const resizeWidth = document.getElementById('resizeWidth');
 const resizeHeight = document.getElementById('resizeHeight');
 const resizeSuggestions = dimensionSuggestions('resizeWidth', 'resizeHeight', () => !resizeAspect.value);
 const cropSuggestions = dimensionSuggestions('cropWidth', 'cropHeight');
 const imagePreview = createImagePreview(readResize, readCrop, updateImageDimensions);
+
+const resizeFitDescriptions = {
+  cover: 'Keeps proportions and crops excess around the center to fill the target.',
+  contain: 'Keeps the entire image and adds padding to fill the target.',
+  fill: 'Resizes width and height independently, which can stretch the image.',
+  inside: 'Keeps proportions and fits within the target without padding.',
+  outside: 'Keeps proportions and covers the target without cropping. One side may extend past the target.',
+};
+
+function updateResizeFitHint() {
+  resizeFitHint.textContent = resizeFitDescriptions[resizeFit.value];
+}
+
+resizeFit.addEventListener('change', updateResizeFitHint);
+updateResizeFitHint();
 
 function updateRatioHeight() {
   if (!resizeAspect.value) return;
@@ -374,7 +391,7 @@ function readResize() {
   if (!operations.resize.checkbox.checked) return;
   const width = pixels('resizeWidth', 'Resize width', 1);
   const height = pixels('resizeHeight', 'Resize height', 1);
-  const fit = document.getElementById('resizeFit').value;
+  const fit = resizeFit.value;
   if (resizeAspect.value && width === undefined) throw new Error('Enter a width for the selected aspect ratio.');
   if (width === undefined && height === undefined) throw new Error('Enter a resize width or height.');
   return { width, height, fit };

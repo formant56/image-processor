@@ -11,7 +11,7 @@ function loadApp() {
   function element(id) {
     if (!elements.has(id)) {
       elements.set(id, {
-        value: '',
+        value: id === 'resizeFit' ? 'cover' : '',
         style: {},
         listeners: {},
         classList: { remove() {} },
@@ -93,4 +93,23 @@ test('ratio presets derive height from width and automatic mode restores source 
   aspect.listeners.change();
   assert.equal(height.readOnly, false);
   assert.equal(height.value, 225);
+});
+
+test('Fit guidance describes the mode that is selected', () => {
+  const { element } = loadApp();
+  const fit = element('resizeFit');
+  const hint = element('resizeFitHint');
+  assert.match(hint.textContent, /crops excess around the center/);
+
+  for (const [mode, description] of [
+    ['contain', /adds padding/],
+    ['fill', /width and height independently/],
+    ['inside', /within the target without padding/],
+    ['outside', /extend past the target/],
+    ['cover', /crops excess around the center/],
+  ]) {
+    fit.value = mode;
+    fit.listeners.change();
+    assert.match(hint.textContent, description);
+  }
 });
