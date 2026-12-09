@@ -248,26 +248,26 @@ const resizeSuggestions = dimensionSuggestions('resizeWidth', 'resizeHeight', ()
 const cropSuggestions = dimensionSuggestions('cropWidth', 'cropHeight');
 const imagePreview = createImagePreview(readResize, readCrop, updateImageDimensions);
 
-function updateRatioWidth() {
+function updateRatioHeight() {
   if (!resizeAspect.value) return;
-  const height = Number(resizeHeight.value);
+  const width = Number(resizeWidth.value);
   const [ratioWidth, ratioHeight] = resizeAspect.value.split(':').map(Number);
-  resizeWidth.value = Number.isSafeInteger(height) && height > 0
-    ? Math.max(1, Math.round(height * ratioWidth / ratioHeight))
+  resizeHeight.value = Number.isSafeInteger(width) && width > 0
+    ? Math.max(1, Math.round(width * ratioHeight / ratioWidth))
     : '';
 }
 
-resizeHeight.addEventListener('input', updateRatioWidth);
+resizeWidth.addEventListener('input', updateRatioHeight);
 resizeAspect.addEventListener('change', () => {
-  const height = resizeHeight.value;
+  const width = resizeWidth.value;
   resizeSuggestions.clear();
-  resizeHeight.value = height;
-  resizeWidth.readOnly = Boolean(resizeAspect.value);
+  resizeWidth.value = width;
+  resizeHeight.readOnly = Boolean(resizeAspect.value);
   if (resizeAspect.value) {
-    updateRatioWidth();
+    updateRatioHeight();
   } else {
-    resizeWidth.value = '';
-    resizeSuggestions.suggestFrom(resizeHeight);
+    resizeHeight.value = '';
+    resizeSuggestions.suggestFrom(resizeWidth);
   }
 });
 
@@ -375,7 +375,7 @@ function readResize() {
   const width = pixels('resizeWidth', 'Resize width', 1);
   const height = pixels('resizeHeight', 'Resize height', 1);
   const fit = document.getElementById('resizeFit').value;
-  if (resizeAspect.value && height === undefined) throw new Error('Enter a height for the selected aspect ratio.');
+  if (resizeAspect.value && width === undefined) throw new Error('Enter a width for the selected aspect ratio.');
   if (width === undefined && height === undefined) throw new Error('Enter a resize width or height.');
   return { width, height, fit };
 }

@@ -68,7 +68,7 @@ test('only the current selection supplies dimensions and suggested values', () =
   assert.deepEqual(revoked, ['second.png', 'first.png', 'third.png', 'unsupported.png']);
 });
 
-test('ratio presets derive width from height and automatic mode restores source proportions', () => {
+test('ratio presets derive height from width and automatic mode restores source proportions', () => {
   const { element, selectImage, loaded } = loadApp();
   const aspect = element('resizeAspect');
   const width = element('resizeWidth');
@@ -76,21 +76,21 @@ test('ratio presets derive width from height and automatic mode restores source 
 
   aspect.value = '16:9';
   aspect.listeners.change();
-  assert.equal(width.readOnly, true);
-  assert.equal(width.value, '');
-  height.value = '450';
-  height.listeners.input();
-  assert.equal(width.value, 800);
+  assert.equal(height.readOnly, true);
+  assert.equal(height.value, '');
+  width.value = '450';
+  width.listeners.input();
+  assert.equal(height.value, 253);
 
   aspect.value = '9:16';
   aspect.listeners.change();
-  assert.equal(width.value, 253);
+  assert.equal(height.value, 800);
   selectImage('wide.png');
   loaded(0, 800, 400);
-  assert.equal(width.value, 253);
+  assert.equal(height.value, 800);
 
   aspect.value = '';
   aspect.listeners.change();
-  assert.equal(width.readOnly, false);
-  assert.equal(width.value, 900);
+  assert.equal(height.readOnly, false);
+  assert.equal(height.value, 225);
 });

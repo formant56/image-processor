@@ -43,7 +43,7 @@ npm run dev
 
 The server starts at `http://127.0.0.1:3001` for local, single-user access.
 
-Select an image and enable Resize or Crop to see the preview change. The red overlays distinguish the areas removed by Cover and by your crop rectangle. Choose an aspect ratio in Resize and enter a height to calculate width. The Fit setting still controls how Sharp fits the image into those dimensions.
+Select an image and enable Resize or Crop to see the preview change. The red overlays distinguish the areas removed by Cover and by your crop rectangle. Choose an aspect ratio in Resize and enter a width to calculate height. The Fit setting still controls how Sharp fits the image into those dimensions.
 
 ### Scripts
 
