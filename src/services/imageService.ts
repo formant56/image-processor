@@ -1,6 +1,6 @@
 import sharp, { Metadata, Sharp } from 'sharp';
 import { HttpError } from '../httpError';
-import { ImageInfo, OutputFormat, ProcessingOperations, ProcessingResult } from '../types';
+import { ImageInfo, OutputFormat, ProcessingOperations, ProcessingResult, ResizeOptions } from '../types';
 import { outputUrl, saveOutput } from './outputStore';
 
 // Restrict uploads to the decoders for the supported image formats.
@@ -50,6 +50,45 @@ export async function getImageInfo(input: Buffer, name: string): Promise<ImageIn
   return (await readImage(input, name)).info;
 }
 
+function resizeImage(pipeline: Sharp, resize: ResizeOptions): Sharp {
+  return pipeline.resize({ ...resize, withoutEnlargement: true });
+}
+
+export async function getResizePreview(input: Buffer, name: string, resize?: ResizeOptions) {
+  const { info: original } = await readImage(input, name);
+  let pipeline = sharp(input).autoOrient();
+  let frame = { width: original.width, height: original.height };
+  let resized = { x: 0, y: 0, ...frame };
+
+  if (resize) {
+    const { width, height, fit = 'cover' } = resize;
+    // Outside uses the same scale as Cover. Keep the discarded area in the
+    // thumbnail and reproduce Sharp's centered, round-up crop offset.
+    const cover = fit === 'cover' && width !== undefined && height !== undefined;
+    const { data, info } = await resizeImage(pipeline, { ...resize, fit: cover ? 'outside' : fit })
+      .png({ compressionLevel: 1 }).toBuffer({ resolveWithObject: true });
+    frame = { width: info.width, height: info.height };
+    const keptWidth = cover ? Math.min(width, frame.width) : frame.width;
+    const keptHeight = cover ? Math.min(height, frame.height) : frame.height;
+    resized = {
+      x: Math.ceil((frame.width - keptWidth) / 2),
+      y: Math.ceil((frame.height - keptHeight) / 2),
+      width: keptWidth,
+      height: keptHeight,
+    };
+    pipeline = sharp(data);
+  }
+
+  const { data, info } = await resizeImage(pipeline, { width: 440, height: 240, fit: 'inside' })
+    .webp({ quality: 85, effort: 2 }).toBuffer({ resolveWithObject: true });
+  return {
+    original: { width: original.width, height: original.height },
+    frame,
+    resized,
+    thumbnail: { width: info.width, height: info.height, dataUrl: 'data:image/webp;base64,' + data.toString('base64') },
+  };
+}
+
 type RegionOperation = 'Crop' | 'Extract';
 
 async function render(pipeline: Sharp, region?: RegionOperation) {
@@ -85,7 +124,7 @@ export async function processImage(
     region = undefined;
   }
 
-  if (resize) pipeline.resize({ ...resize, withoutEnlargement: true });
+  if (resize) resizeImage(pipeline, resize);
   if (crop) {
     pipeline.extract({ left: crop.x, top: crop.y, width: crop.width, height: crop.height });
     region = 'Crop';

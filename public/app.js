@@ -133,6 +133,7 @@ function handleFile(file) {
   selectedFile = null;
   originalWidth = 0;
   originalHeight = 0;
+  imagePreview.clear();
   fileDimensions.textContent = '';
   resizeSuggestions.clear();
   cropSuggestions.clear();
@@ -158,20 +159,31 @@ function handleFile(file) {
   img.onload = () => {
     URL.revokeObjectURL(url);
     if (version !== selectionVersion) return;
-    originalWidth = img.naturalWidth;
-    originalHeight = img.naturalHeight;
-    fileDimensions.textContent = `${originalWidth} x ${originalHeight}`;
-    resizeSuggestions.update();
-    cropSuggestions.update();
+    if (!originalWidth) updateImageDimensions(img.naturalWidth, img.naturalHeight);
   };
   img.onerror = () => {
     URL.revokeObjectURL(url);
-    if (version === selectionVersion) fileDimensions.textContent = 'Dimensions unavailable';
+    if (version === selectionVersion && !originalWidth) fileDimensions.textContent = 'Dimensions unavailable';
   };
   img.src = url;
 
   fileInfo.style.display = 'flex';
   processBtn.disabled = false;
+  refreshImagePreview();
+}
+
+function updateImageDimensions(width, height) {
+  if (width === originalWidth && height === originalHeight) return;
+  originalWidth = width;
+  originalHeight = height;
+  fileDimensions.textContent = `${width} x ${height}`;
+  resizeSuggestions.update();
+  cropSuggestions.update();
+  refreshImagePreview();
+}
+
+function refreshImagePreview() {
+  imagePreview.update(selectedFile);
 }
 
 // ========================================
@@ -189,13 +201,14 @@ Object.values(operations).forEach((op) => {
   }
 });
 
-function dimensionSuggestions(widthId, heightId) {
+function dimensionSuggestions(widthId, heightId, active = () => true) {
   const width = document.getElementById(widthId);
   const height = document.getElementById(heightId);
   let driver = null;
   let suggestion = null;
 
   function update() {
+    if (!active()) return;
     const value = Number(driver?.value);
     if (!originalWidth || !originalHeight || !Number.isSafeInteger(value) || value <= 0) return;
     const other = driver === width ? height : width;
@@ -212,6 +225,7 @@ function dimensionSuggestions(widthId, heightId) {
 
   for (const field of [width, height]) {
     field.addEventListener('input', () => {
+      if (!active()) return;
       if (field === suggestion) suggestion = null;
       if (!field.value && field === driver) clear();
       if (!driver?.value) driver = field.value ? field : null;
@@ -219,11 +233,49 @@ function dimensionSuggestions(widthId, heightId) {
     });
   }
 
-  return { update, clear };
+  function suggestFrom(field) {
+    driver = field;
+    update();
+  }
+
+  return { update, clear, suggestFrom };
 }
 
-const resizeSuggestions = dimensionSuggestions('resizeWidth', 'resizeHeight');
+const resizeAspect = document.getElementById('resizeAspect');
+const resizeWidth = document.getElementById('resizeWidth');
+const resizeHeight = document.getElementById('resizeHeight');
+const resizeSuggestions = dimensionSuggestions('resizeWidth', 'resizeHeight', () => !resizeAspect.value);
 const cropSuggestions = dimensionSuggestions('cropWidth', 'cropHeight');
+const imagePreview = createImagePreview(readResize, readCrop, updateImageDimensions);
+
+function updateRatioWidth() {
+  if (!resizeAspect.value) return;
+  const height = Number(resizeHeight.value);
+  const [ratioWidth, ratioHeight] = resizeAspect.value.split(':').map(Number);
+  resizeWidth.value = Number.isSafeInteger(height) && height > 0
+    ? Math.max(1, Math.round(height * ratioWidth / ratioHeight))
+    : '';
+}
+
+resizeHeight.addEventListener('input', updateRatioWidth);
+resizeAspect.addEventListener('change', () => {
+  const height = resizeHeight.value;
+  resizeSuggestions.clear();
+  resizeHeight.value = height;
+  resizeWidth.readOnly = Boolean(resizeAspect.value);
+  if (resizeAspect.value) {
+    updateRatioWidth();
+  } else {
+    resizeWidth.value = '';
+    resizeSuggestions.suggestFrom(resizeHeight);
+  }
+});
+
+for (const { checkbox, options } of [operations.resize, operations.crop]) {
+  checkbox.addEventListener('change', refreshImagePreview);
+  options.addEventListener('input', refreshImagePreview);
+  options.addEventListener('change', refreshImagePreview);
+}
 
 /**
  * Handle rotate angle selection
@@ -318,31 +370,28 @@ function pixels(id, label, minimum, fallback) {
   return value;
 }
 
-/**
- * Build the operations object from form inputs
- * Only includes operations that are checked
- */
+function readResize() {
+  if (!operations.resize.checkbox.checked) return;
+  const width = pixels('resizeWidth', 'Resize width', 1);
+  const height = pixels('resizeHeight', 'Resize height', 1);
+  const fit = document.getElementById('resizeFit').value;
+  if (resizeAspect.value && height === undefined) throw new Error('Enter a height for the selected aspect ratio.');
+  if (width === undefined && height === undefined) throw new Error('Enter a resize width or height.');
+  return { width, height, fit };
+}
+
+function readCrop() {
+  if (!operations.crop.checkbox.checked) return;
+  const x = pixels('cropX', 'Crop X', 0, 0);
+  const y = pixels('cropY', 'Crop Y', 0, 0);
+  const width = pixels('cropWidth', 'Crop width', 1);
+  const height = pixels('cropHeight', 'Crop height', 1);
+  if (width === undefined || height === undefined) throw new Error('Enter a crop width and height.');
+  return { x, y, width, height };
+}
+
 function buildOperationsObject() {
-  const ops = {};
-
-  // Resize
-  if (operations.resize.checkbox.checked) {
-    const width = pixels('resizeWidth', 'Resize width', 1);
-    const height = pixels('resizeHeight', 'Resize height', 1);
-    const fit = document.getElementById('resizeFit').value;
-    if (width === undefined && height === undefined) throw new Error('Enter a resize width or height.');
-    ops.resize = { width, height, fit };
-  }
-
-  // Crop
-  if (operations.crop.checkbox.checked) {
-    const x = pixels('cropX', 'Crop X', 0, 0);
-    const y = pixels('cropY', 'Crop Y', 0, 0);
-    const width = pixels('cropWidth', 'Crop width', 1);
-    const height = pixels('cropHeight', 'Crop height', 1);
-    if (width === undefined || height === undefined) throw new Error('Enter a crop width and height.');
-    ops.crop = { x, y, width, height };
-  }
+  const ops = { resize: readResize(), crop: readCrop() };
 
   // Rotate
   if (operations.rotate.checkbox.checked) {
