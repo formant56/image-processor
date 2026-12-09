@@ -3,7 +3,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import { HttpError } from '../httpError';
 import { uploadSingle } from '../middleware/upload';
-import { getImageInfo, processImage } from '../services/imageService';
+import { getImageInfo, getResizePreview, processImage } from '../services/imageService';
 import { findOutput, isMissingFile, isOutputName, listOutputs } from '../services/outputStore';
 import { parseOperations } from './operations';
 
@@ -22,6 +22,14 @@ router.post('/info', uploadSingle, async (req, res) => {
   if (!req.file) throw new HttpError(400, 'No image file provided.');
   const info = await getImageInfo(req.file.buffer, req.file.originalname);
   res.json({ success: true, info });
+});
+
+router.post('/preview', uploadSingle, async (req, res) => {
+  if (!req.file) throw new HttpError(400, 'No image file provided.');
+  const { resize } = parseOperations(req.body?.operations);
+  const preview = await getResizePreview(req.file.buffer, req.file.originalname, resize);
+  res.set('Cache-Control', 'private, no-store');
+  res.json({ success: true, preview });
 });
 
 router.get('/outputs', async (req, res) => {

@@ -139,14 +139,30 @@
               </div>
               <div class="input-group">
                 <label for="resizeFit">Fit</label>
-                <select id="resizeFit">
+                <select id="resizeFit" aria-describedby="resizeFitHint">
                   <option value="cover">Cover (crop to fill)</option>
                   <option value="contain">Contain (fit inside)</option>
                   <option value="fill">Fill (stretch)</option>
                   <option value="inside">Inside</option>
                   <option value="outside">Outside</option>
                 </select>
+                <small class="resize-help" id="resizeFitHint" aria-live="polite"></small>
               </div>
+            </div>
+            <div class="input-group resize-aspect">
+              <label for="resizeAspect">Aspect ratio</label>
+              <select id="resizeAspect" aria-describedby="resizeAspectHint">
+                <option value="">Automatic (source image)</option>
+                <option value="1:1">1:1 · Square</option>
+                <option value="4:3">4:3 · Standard</option>
+                <option value="3:2">3:2 · Photo</option>
+                <option value="16:9">16:9 · Widescreen</option>
+                <option value="21:9">21:9 · Ultrawide</option>
+                <option value="4:5">4:5 · Portrait</option>
+                <option value="2:3">2:3 · Portrait</option>
+                <option value="9:16">9:16 · Vertical</option>
+              </select>
+              <small class="resize-help" id="resizeAspectHint">With a preset selected, enter the width to calculate the height.</small>
             </div>
           </div>
         </div>
@@ -268,6 +284,25 @@
         </div>
       </section>
 
+      <section id="imagePreview" class="preview-section" aria-labelledby="previewHeading" hidden>
+        <h2 id="previewHeading">Resize and crop preview</h2>
+        <div class="preview-content">
+          <svg id="previewCanvas" class="preview-canvas" role="img" aria-label="Image preview" hidden>
+            <image id="previewImage" preserveAspectRatio="none"></image>
+            <path id="previewResizeMask" class="preview-resize-mask" fill-rule="evenodd"></path>
+            <path id="previewCropMask" class="preview-crop-mask" fill-rule="evenodd"></path>
+            <rect id="previewKeepFrame" class="preview-keep-frame" vector-effect="non-scaling-stroke" visibility="hidden"></rect>
+          </svg>
+          <div class="preview-details">
+            <p id="previewStatus" role="status"></p>
+            <ul class="preview-legend" aria-label="Removed areas">
+              <li id="previewResizeKey" hidden>Removed by resize</li>
+              <li id="previewCropKey" hidden>Removed by crop</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
       <!-- Process Button -->
       <section class="action-section">
         <button class="process-btn" id="processBtn" disabled>
@@ -304,6 +339,7 @@
     </main>
   </div>
 
+  <script src="preview.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -51,6 +51,36 @@ async function imageBody(response, contentType) {
   return Buffer.from(await response.arrayBuffer());
 }
 
+test('preview reports the actual resize frame for every Sharp fit without saving a file', async t => {
+  const { request, upload } = await serve(t);
+  const image = await fixture();
+  for (const fit of ['cover', 'contain', 'fill', 'inside', 'outside']) {
+    const resize = { width: 4, height: 5, fit };
+    const result = await upload(image, { resize }, { route: '/api/preview' });
+    assert.equal(result.status, 200);
+    const preview = result.body.preview;
+    const { info } = await sharp(image)
+      .resize({ ...resize, withoutEnlargement: true }).png().toBuffer({ resolveWithObject: true });
+    assert.deepEqual([preview.resized.width, preview.resized.height], [info.width, info.height], fit);
+    if (fit === 'cover') {
+      assert.deepEqual(preview.frame, { width: 7, height: 5 });
+      assert.deepEqual(preview.resized, { x: 2, y: 0, width: 4, height: 5 });
+    } else {
+      assert.deepEqual(preview.resized, { x: 0, y: 0, ...preview.frame });
+    }
+    const thumbnail = Buffer.from(preview.thumbnail.dataUrl.split(',')[1], 'base64');
+    const metadata = await sharp(thumbnail).metadata();
+    assert.equal(metadata.format, 'webp');
+    assert.deepEqual([metadata.width, metadata.height], [preview.frame.width, preview.frame.height]);
+  }
+
+  const unscaled = await upload(image, { resize: { width: 12, height: 4, fit: 'cover' } }, { route: '/api/preview' });
+  assert.deepEqual(unscaled.body.preview.resized, { x: 0, y: 1, width: 8, height: 4 });
+  const original = await upload(image, undefined, { route: '/api/preview' });
+  assert.deepEqual(original.body.preview.resized, { x: 0, y: 0, width: 8, height: 6 });
+  assert.deepEqual((await (await request('/api/outputs')).json()).files, []);
+});
+
 test('validates conversion and crop and explains out-of-bounds requests', async t => {
   const { request, upload } = await serve(t);
   const input = await fixture();

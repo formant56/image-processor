@@ -6,6 +6,7 @@ A high-performance image processing API and web interface built with Express, Ty
 
 - **Resize** - Change dimensions with multiple fit modes (cover, contain, fill, inside, outside)
 - **Crop** - Cut out a rectangular region by coordinates
+- **Live preview** - See the areas removed by the resize fit and crop before processing
 - **Rotate** - Rotate by 90°, 180°, 270°, or custom angles
 - **Flip** - Mirror horizontally or vertically
 - **Extract** - Extract a region after rotation and mirroring via the API
@@ -41,6 +42,8 @@ npm run dev
 ```
 
 The server starts at `http://127.0.0.1:3001` for local, single-user access.
+
+Select an image and enable Resize or Crop to see the preview change. The red overlays distinguish the areas removed by Cover and by your crop rectangle. Choose an aspect ratio in Resize and enter a width to calculate height. The Fit setting still controls how Sharp fits the image into those dimensions.
 
 ### Scripts
 
@@ -108,6 +111,15 @@ Content-Type: multipart/form-data
 ```
 
 Returns metadata about an uploaded image without processing it.
+
+### Preview Resize
+
+```
+POST /api/preview
+Content-Type: multipart/form-data
+```
+
+Accepts an image and an optional `operations.resize` object in the same form format as `/api/process`. Returns a thumbnail, the dimensions of its frame, and the rectangle kept by the resize fit. Crop coordinates are relative to that kept rectangle. Preview requests do not save an output file.
 
 ### List Processed Images
 
